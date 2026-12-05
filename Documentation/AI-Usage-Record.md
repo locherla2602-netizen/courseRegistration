@@ -79,3 +79,44 @@ The following is a summary of the coding standards I supplied.
 - **Type safety and encapsulation:** The service accepts `unknown` at student ID
   validation boundaries and narrows it before use. Internal registration maps
   are private, and state inspection returns copies.1
+
+### Review and modfied the code :
+
+  ```ts
+// courseRegistration.fixture.ts (AI suggestion)
+for (let attempt = 0; attempt < 50; attempt += 1) {
+  const state = await (await courseRegistrationApi.getOffering()).json();
+  if (state.enrollments.length === 0) break;
+  await courseRegistrationApi.drop(state.enrollments[0].studentId);
+}
+await use(courseRegistrationApi);
+```
+
+### What I changed
+I did not put the reset in the fixture. I made each test remove the students it
+enrolled, as the last step of the test:
+
+```ts
+// courseRegistrationApi.spec.ts (my version)
+const cleanup = await courseRegistrationApi.drop(queuedStudentId);
+expect(cleanup.status()).toBe(200);
+expect(await cleanup.json()).toEqual({
+  status: 'dropped',
+  promotedStudentId: null,
+});
+```
+
+### Why I changed it
+- The cleanup is visible in each test, so a reader sees which state the test leaves behind.
+- It also checks the drop response, so the cleanup is itself an assertion.
+- The fixture stays simple, with no hidden loop that runs before every test.
+- Tradeoff: every new API test must remember to clean up, or later tests can fail.
+
+### Also rejected
+A `/reset` endpoint for tests. It would add production API surface only for testing.
+
+### How I verified it
+- `npm test` gave 22 passed, 0 failed (before the change: 21 passed, 1 failed).
+- `npx playwright test tests/playwright/apitest --repeat-each=3` also passed, which
+  shows the tests no longer depend on running order.
+- The same suite passes in GitHub Actions.
