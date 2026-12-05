@@ -3,6 +3,7 @@ import type { Enrollment } from '../models/Enrollment';
 import type { EnrollmentResult } from '../models/EnrollmentResult';
 import type { Student } from '../models/Student';
 import type { WaitlistEntry } from '../models/WaitlistEntry';
+import type { DropResult } from '../models/DropResult';
 
 export class CourseRegistrationService {
   private readonly offering: CourseOffering;
@@ -29,6 +30,7 @@ export class CourseRegistrationService {
     if (student === undefined) return 'student-not-found';
     if (!this.hasCompletedPrerequisite(student)) return 'ineligible';
     //if (this.getAvailableSeatCount() === 0) return 'course-full';
+    this.fillAvailableSeatsFromWaitlist()
 
     const entry = {
     offeringId: this.offering.offeringId,
@@ -38,11 +40,13 @@ export class CourseRegistrationService {
     this.waitlist.set(studentId, entry);
     return 'waitlisted';
   }
-
+   ;
     this.enrollments.set(studentId, entry);
 
     return 'enrolled';
   }
+
+  
 
   getAvailableSeatCount(): number {
     return this.offering.capacity - this.enrollments.size;
@@ -60,7 +64,55 @@ export class CourseRegistrationService {
     return typeof value === 'string' && value.length > 0 && value === value.trim();
   }
 
+  private fillAvailableSeatsFromWaitlist(): void {
+  while (this.getAvailableSeatCount() > 0) {
+    const nextEntry = this.findFirstEligibleWaitlistEntry();
+
+    if (nextEntry === undefined) return;
+
+    this.promoteWaitlistEntry(nextEntry);
+  }
+}
+
   private hasCompletedPrerequisite(student: Student): boolean {
     return student.completedCourseIds.includes(this.offering.prerequisiteCourseId);
   }
+
+  drop(studentId: unknown): DropResult {
+  if (!this.isValidStudentId(studentId)) return { status: 'invalid-student-id' };
+  if (!this.enrollments.has(studentId)) return { status: 'not-enrolled' };
+
+  const nextEntry = this.findFirstEligibleWaitlistEntry();
+
+  this.enrollments.delete(studentId);
+
+  if (nextEntry !== undefined) {
+    this.promoteWaitlistEntry(nextEntry);
+  }
+
+  return {
+    status: 'dropped',
+    promotedStudentId: nextEntry?.studentId ?? null,
+  };
+}
+
+private findFirstEligibleWaitlistEntry(): WaitlistEntry | undefined {
+  for (const entry of this.waitlist.values()) {
+    const student = this.students.get(entry.studentId);
+
+    if (student !== undefined && this.hasCompletedPrerequisite(student)) {
+      return entry;
+    }
+  }
+
+  return undefined;
+}
+
+private promoteWaitlistEntry(entry: WaitlistEntry): void {
+  this.waitlist.delete(entry.studentId);
+  this.enrollments.set(entry.studentId, {
+    offeringId: entry.offeringId,
+    studentId: entry.studentId,
+  });
+}
 }

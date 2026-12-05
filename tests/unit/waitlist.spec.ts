@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { Student } from '../src/models/Student';
-import { CourseRegistrationService } from '../src/services/CourseRegistrationService';
+import type { Student } from '../../src/models/Student';
+import { CourseRegistrationService } from '../../src/services/CourseRegistrationService';
 
 test('keeps waitlist insertion order when a student retries enrollment', () => {
   const students = new Map<string, Student>([
@@ -28,3 +28,4 @@ test('keeps waitlist insertion order when a student retries enrollment', () => {
   ]);
   expect(service.getAvailableSeatCount()).toBe(0);
 });
+

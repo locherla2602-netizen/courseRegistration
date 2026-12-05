@@ -8,6 +8,8 @@
     "build": "tsc",
     "start": "node dist/src/app.js",
     "test": "playwright test",
+    "test:unit": "playwright test tests/unit",
+    "test:api": "playwright test tests/playwright",
     "test:report": "playwright test --reporter=list,html",
     "typecheck": "tsc --noEmit"
   },

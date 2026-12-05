@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import type { CourseOffering } from '../src/models/CourseOffering';
-import type { Student } from '../src/models/Student';
-import { CourseRegistrationService } from '../src/services/CourseRegistrationService';
+import type { CourseOffering } from '../../src/models/CourseOffering';
+import type { Student } from '../../src/models/Student';
+import { CourseRegistrationService } from '../../src/services/CourseRegistrationService';
 
 function createService(): CourseRegistrationService {
   const offering: CourseOffering = {

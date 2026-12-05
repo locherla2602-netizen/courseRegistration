@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://127.0.0.1:3000/health',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: process.env.CI !== 'true',
     timeout: 30000
   }
 });
